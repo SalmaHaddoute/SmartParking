@@ -1,12 +1,13 @@
-
 package smartparking.service;
 
 import smartparking.dao.PlaceDAO;
 import smartparking.model.Place;
 import smartparking.enums.EtatPlace;
+import smartparking.util.DataUtils;
 
 import java.sql.SQLException;
 import java.util.List;
+
 
 public class PlaceService {
 
@@ -53,12 +54,13 @@ public class PlaceService {
     }
 
     // Afficher les places libres
+    // Afficher les places libres
     public List<Place> afficherPlacesLibres() throws SQLException {
 
-        return placeDAO.findAll()
-                .stream()
-                .filter(p -> p.getEtat() == EtatPlace.LIBRE)
-                .toList();
+        return DataUtils.filtrer(
+                placeDAO.findAll(),
+                p -> p.getEtat() == EtatPlace.LIBRE
+        );
     }
 
     // Modifier une place

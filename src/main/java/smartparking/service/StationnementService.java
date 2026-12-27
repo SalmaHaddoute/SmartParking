@@ -1,4 +1,3 @@
-
 package smartparking.service;
 
 import smartparking.dao.*;
@@ -6,6 +5,7 @@ import smartparking.model.*;
 import smartparking.enums.*;
 import smartparking.exception.*;
 import smartparking.util.DatabaseConnection;
+import smartparking.util.DataUtils;
 
 import java.sql.*;
 import java.time.Duration;
@@ -242,5 +242,14 @@ public class StationnementService {
                 throw new SQLException(e);
             }
         }
+    }
+    // Afficher les stationnements de plus de 50 DH
+    public List<Stationnement> filtrerStationnementsPlus50DH()
+            throws SQLException {
+
+        return DataUtils.filtrer(
+                stationnementDAO.findAll(),
+                s -> s.getMontant() > 50
+        );
     }
 }

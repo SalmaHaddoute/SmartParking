@@ -1,4 +1,3 @@
-
 package smartparking.service;
 
 import smartparking.dao.ParkingDAO;

@@ -1,4 +1,3 @@
-
 package smartparking.dao;
 
 import java.sql.SQLException;

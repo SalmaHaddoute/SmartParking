@@ -1,4 +1,3 @@
-
 package smartparking.util;
 
 import java.sql.Connection;

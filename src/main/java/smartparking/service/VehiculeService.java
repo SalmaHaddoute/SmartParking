@@ -1,8 +1,9 @@
-
 package smartparking.service;
 
 import smartparking.dao.VehiculeDAO;
 import smartparking.model.Vehicule;
+import smartparking.enums.TypeVehicule;
+import smartparking.util.DataUtils;
 
 import java.sql.SQLException;
 import java.util.List;
@@ -70,6 +71,16 @@ public class VehiculeService {
             throws SQLException {
 
         return vehiculeDAO.findAll();
+    }
+
+    // Afficher les véhicules électriques
+    public List<Vehicule> afficherVehiculesElectriques()
+            throws SQLException {
+
+        return DataUtils.filtrer(
+                vehiculeDAO.findAll(),
+                v -> v.getType() == TypeVehicule.ELECTRIQUE
+        );
     }
 
     // Modifier un véhicule
