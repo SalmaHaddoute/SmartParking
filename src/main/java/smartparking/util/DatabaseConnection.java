@@ -11,7 +11,7 @@ public class DatabaseConnection {
             "jdbc:mysql://localhost:3306/smartparking";
 
     private static final String USER = "root";
-    private static final String PASSWORD = "";
+    private static final String PASSWORD = "DB_PASSWORD";
 
     // Méthode pour établir la connexion
     public static Connection getConnection() throws SQLException {

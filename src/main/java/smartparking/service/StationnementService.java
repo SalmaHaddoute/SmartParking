@@ -1,3 +1,4 @@
+
 package smartparking.service;
 
 import smartparking.dao.*;
@@ -75,7 +76,6 @@ public class StationnementService {
             conn.setAutoCommit(false);
 
             try {
-
                 // 3. Vérifier si le véhicule possède déjà
                 // un stationnement actif
                 boolean dejaActif =
@@ -95,6 +95,7 @@ public class StationnementService {
 
                 // 5. Chercher une place compatible
                 Place place = places.stream()
+                        .filter(p -> p.getEtat() == EtatPlace.LIBRE)
                         .filter(p -> estCompatible(vehicule, p))
                         .findFirst()
                         .orElseThrow(() ->
@@ -117,8 +118,14 @@ public class StationnementService {
                         EtatPlace.OCCUPEE
                 );
 
+                // TEST T10 : simuler une erreur
+                throw new SQLException(
+                        "Erreur simulée pour tester le rollback"
+                );
+
                 // 9. Valider la transaction
-                conn.commit();
+                // TEMPORAIREMENT INACCESSIBLE À CAUSE DU TEST T10
+                // conn.commit();
 
             } catch (Exception e) {
 
@@ -139,7 +146,8 @@ public class StationnementService {
     }
 
     // Enregistrer la sortie d'un véhicule
-    public void sortirVehicule(Long vehiculeId)
+    // La méthode retourne le montant à payer
+    public double sortirVehicule(Long vehiculeId)
             throws SQLException,
             StationnementIntrouvableException,
             OperationInvalideException {
@@ -220,6 +228,9 @@ public class StationnementService {
                 // 10. Valider la transaction
                 conn.commit();
 
+                // 11. Retourner le montant après validation
+                return montant;
+
             } catch (Exception e) {
 
                 // Annuler les modifications en cas d'erreur
@@ -243,6 +254,7 @@ public class StationnementService {
             }
         }
     }
+
     // Afficher les stationnements de plus de 50 DH
     public List<Stationnement> filtrerStationnementsPlus50DH()
             throws SQLException {

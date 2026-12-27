@@ -17,14 +17,14 @@ public class Main {
 
     private static final Scanner scanner = new Scanner(System.in);
 
-    // Services déjà existants dans le projet
+    // Services
     private static final ParkingService parkingService = new ParkingService();
     private static final PlaceService placeService = new PlaceService();
     private static final VehiculeService vehiculeService = new VehiculeService();
     private static final StationnementService stationnementService = new StationnementService();
     private static final StatistiqueService statistiqueService = new StatistiqueService();
 
-    // DAO utilisé uniquement pour consulter l'historique
+    // DAO pour consulter l'historique
     private static final StationnementDAO stationnementDAO = new StationnementDAO();
 
     public static void main(String[] args) {
@@ -44,7 +44,8 @@ public class Main {
                 case 6 -> afficherPlacesDisponibles();
                 case 7 -> afficherHistorique();
                 case 8 -> afficherStatistiques();
-                case 0 -> System.out.println("Merci d'avoir utilisé SmartParking Connect !");
+                case 0 -> System.out.println(
+                        "Merci d'avoir utilisé SmartParking Connect !");
                 default -> System.out.println("Choix invalide.");
             }
 
@@ -214,13 +215,15 @@ public class Main {
             int numero = lireEntier("Numéro de la place : ");
 
             System.out.println("Types : STANDARD, ELECTRIQUE, PMR");
+
             TypePlace type = TypePlace.valueOf(
                     lireTexte("Type : ").toUpperCase()
             );
 
             Long parkingId = lireLong("ID du parking associé : ");
 
-            Optional<Parking> resultat = parkingService.chercherParking(parkingId);
+            Optional<Parking> resultat =
+                    parkingService.chercherParking(parkingId);
 
             if (resultat.isEmpty()) {
                 System.out.println("Parking introuvable.");
@@ -260,8 +263,6 @@ public class Main {
         try {
             Long id = lireLong("ID de la place : ");
 
-            // PlaceService ne possède pas chercherPlace().
-            // On recherche donc dans la liste existante.
             Optional<Place> resultat = placeService.afficherPlaces()
                     .stream()
                     .filter(p -> p.getId().equals(id))
@@ -277,18 +278,21 @@ public class Main {
             place.setNumero(lireEntier("Nouveau numéro : "));
 
             System.out.println("Types : STANDARD, ELECTRIQUE, PMR");
+
             place.setType(TypePlace.valueOf(
                     lireTexte("Nouveau type : ").toUpperCase()
             ));
 
             System.out.println("États : LIBRE, OCCUPEE, HORS_SERVICE");
+
             place.setEtat(EtatPlace.valueOf(
                     lireTexte("Nouvel état : ").toUpperCase()
             ));
 
             Long parkingId = lireLong("ID du parking : ");
 
-            Optional<Parking> parking = parkingService.chercherParking(parkingId);
+            Optional<Parking> parking =
+                    parkingService.chercherParking(parkingId);
 
             if (parking.isEmpty()) {
                 System.out.println("Parking introuvable.");
@@ -357,6 +361,7 @@ public class Main {
             String proprietaire = lireTexte("Propriétaire : ");
 
             System.out.println("Types : ELECTRIQUE, NON_ELECTRIQUE");
+
             TypeVehicule type = TypeVehicule.valueOf(
                     lireTexte("Type : ").toUpperCase()
             );
@@ -403,7 +408,8 @@ public class Main {
         try {
             Long id = lireLong("ID du véhicule : ");
 
-            Optional<Vehicule> resultat = vehiculeService.chercherVehicule(id);
+            Optional<Vehicule> resultat =
+                    vehiculeService.chercherVehicule(id);
 
             if (resultat.isEmpty()) {
                 System.out.println("Véhicule introuvable.");
@@ -412,10 +418,16 @@ public class Main {
 
             Vehicule vehicule = resultat.get();
 
-            vehicule.setImmatriculation(lireTexte("Nouvelle immatriculation : "));
-            vehicule.setProprietaire(lireTexte("Nouveau propriétaire : "));
+            vehicule.setImmatriculation(
+                    lireTexte("Nouvelle immatriculation : ")
+            );
+
+            vehicule.setProprietaire(
+                    lireTexte("Nouveau propriétaire : ")
+            );
 
             System.out.println("Types : ELECTRIQUE, NON_ELECTRIQUE");
+
             vehicule.setType(TypeVehicule.valueOf(
                     lireTexte("Nouveau type : ").toUpperCase()
             ));
@@ -458,7 +470,9 @@ public class Main {
             Long vehiculeId = lireLong("ID du véhicule : ");
             Long parkingId = lireLong("ID du parking : ");
 
-            stationnementService.entrerVehicule(vehiculeId, parkingId);
+            stationnementService.entrerVehicule(
+                    vehiculeId, parkingId
+            );
 
             System.out.println("Entrée enregistrée avec succès.");
 
@@ -478,9 +492,17 @@ public class Main {
         try {
             Long vehiculeId = lireLong("ID du véhicule : ");
 
-            stationnementService.sortirVehicule(vehiculeId);
+            // Récupérer le montant calculé par le service
+            double montant =
+                    stationnementService.sortirVehicule(vehiculeId);
 
-            System.out.println("Sortie enregistrée avec succès.");
+            System.out.println("\nSortie enregistrée avec succès.");
+
+            // Afficher le montant à payer
+            System.out.printf(
+                    "Montant à payer : %.2f DH%n",
+                    montant
+            );
 
         } catch (StationnementIntrouvableException |
                  OperationInvalideException e) {
@@ -529,7 +551,9 @@ public class Main {
                 return;
             }
 
-            System.out.println("\n===== HISTORIQUE DES STATIONNEMENTS =====");
+            System.out.println(
+                    "\n===== HISTORIQUE DES STATIONNEMENTS ====="
+            );
 
             historique.forEach(System.out::println);
 
@@ -566,21 +590,30 @@ public class Main {
                         double taux =
                                 statistiqueService.calculerTauxOccupation(id);
 
-                        System.out.printf("Taux d'occupation : %.2f %% %n", taux);
+                        System.out.printf(
+                                "Taux d'occupation : %.2f %% %n",
+                                taux
+                        );
                     }
 
                     case 2 -> {
                         double revenu =
                                 statistiqueService.calculerRevenuTotal();
 
-                        System.out.printf("Revenu total : %.2f DH%n", revenu);
+                        System.out.printf(
+                                "Revenu total : %.2f DH%n",
+                                revenu
+                        );
                     }
 
                     case 3 -> {
                         double duree =
                                 statistiqueService.calculerDureeMoyenne();
 
-                        System.out.printf("Durée moyenne : %.2f heures%n", duree);
+                        System.out.printf(
+                                "Durée moyenne : %.2f heures%n",
+                                duree
+                        );
                     }
 
                     case 4 -> {
@@ -589,7 +622,8 @@ public class Main {
 
                         revenus.forEach((id, montant) ->
                                 System.out.println(
-                                        "Parking " + id + " : " + montant + " DH"
+                                        "Parking " + id + " : "
+                                                + montant + " DH"
                                 )
                         );
                     }
@@ -602,6 +636,7 @@ public class Main {
                     }
 
                     case 0 -> System.out.println("Retour...");
+
                     default -> System.out.println("Choix invalide.");
                 }
 
@@ -617,6 +652,7 @@ public class Main {
     // =====================================================
 
     private static String lireTexte(String message) {
+
         System.out.print(message);
         return scanner.nextLine().trim();
     }
@@ -626,9 +662,15 @@ public class Main {
         while (true) {
             try {
                 System.out.print(message);
-                return Integer.parseInt(scanner.nextLine().trim());
+
+                return Integer.parseInt(
+                        scanner.nextLine().trim()
+                );
+
             } catch (NumberFormatException e) {
-                System.out.println("Veuillez saisir un nombre entier.");
+                System.out.println(
+                        "Veuillez saisir un nombre entier."
+                );
             }
         }
     }
@@ -638,14 +680,21 @@ public class Main {
         while (true) {
             try {
                 System.out.print(message);
-                return Long.parseLong(scanner.nextLine().trim());
+
+                return Long.parseLong(
+                        scanner.nextLine().trim()
+                );
+
             } catch (NumberFormatException e) {
-                System.out.println("Veuillez saisir un ID valide.");
+                System.out.println(
+                        "Veuillez saisir un ID valide."
+                );
             }
         }
     }
 
     private static void afficherErreur(Exception e) {
+
         System.out.println("Erreur : " + e.getMessage());
     }
 }
