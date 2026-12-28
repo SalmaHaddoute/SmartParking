@@ -1,4 +1,3 @@
-
 package smartparking.model;
 
 import smartparking.enums.TypePlace;

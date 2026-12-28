@@ -1,4 +1,3 @@
-
 package smartparking.service;
 
 import smartparking.dao.*;
@@ -11,6 +10,7 @@ import smartparking.util.DataUtils;
 import java.sql.*;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 
 public class StationnementService {
@@ -47,6 +47,24 @@ public class StationnementService {
 
         // Véhicule non électrique
         return place.getType() == TypePlace.STANDARD;
+    }
+
+    // Règle de priorité entre plusieurs places compatibles (plus petite valeur = plus prioritaire)
+    // 1. PMR pour un véhicule avec autorisation PMR
+    // 2. ELECTRIQUE pour un véhicule électrique
+    // 3. STANDARD par défaut
+    private int prioritePlace(Vehicule vehicule, Place place) {
+
+        if (vehicule.isAutorisationPMR() && place.getType() == TypePlace.PMR) {
+            return 1;
+        }
+
+        if (vehicule.getType() == TypeVehicule.ELECTRIQUE
+                && place.getType() == TypePlace.ELECTRIQUE) {
+            return 2;
+        }
+
+        return 3;
     }
 
     // Enregistrer l'entrée d'un véhicule
@@ -93,11 +111,13 @@ public class StationnementService {
                 List<Place> places =
                         placeDAO.findAllByParkingId(conn, parkingId);
 
-                // 5. Chercher une place compatible
+                // 5. Chercher la meilleure place compatible selon la règle de priorité
                 Place place = places.stream()
                         .filter(p -> p.getEtat() == EtatPlace.LIBRE)
                         .filter(p -> estCompatible(vehicule, p))
-                        .findFirst()
+                        .min(Comparator
+                                .comparingInt((Place p) -> prioritePlace(vehicule, p))
+                                .thenComparingInt(Place::getNumero))
                         .orElseThrow(() ->
                                 new PlaceIndisponibleException(
                                         "Aucune place compatible disponible."
@@ -118,18 +138,89 @@ public class StationnementService {
                         EtatPlace.OCCUPEE
                 );
 
-                // TEST T10 : simuler une erreur
-                throw new SQLException(
-                        "Erreur simulée pour tester le rollback"
-                );
-
                 // 9. Valider la transaction
-                // TEMPORAIREMENT INACCESSIBLE À CAUSE DU TEST T10
-                // conn.commit();
+                conn.commit();
 
             } catch (Exception e) {
 
                 // Annuler les opérations en cas d'erreur
+                try {
+                    conn.rollback();
+                } catch (SQLException rollbackException) {
+                    e.addSuppressed(rollbackException);
+                }
+
+                if (e instanceof SQLException ex) throw ex;
+                if (e instanceof StationnementActifException ex) throw ex;
+                if (e instanceof PlaceIndisponibleException ex) throw ex;
+
+                throw new SQLException(e);
+            }
+        }
+    }
+    // Enregistrer l'entrée d'un véhicule avec verrouillage SQL
+    public void entrerVehiculeSecurise(Long vehiculeId, Long parkingId)
+            throws SQLException,
+            VehiculeIntrouvableException,
+            StationnementActifException,
+            PlaceIndisponibleException {
+
+        if (vehiculeId == null || vehiculeId <= 0 ||
+                parkingId == null || parkingId <= 0) {
+            throw new IllegalArgumentException("ID invalide.");
+        }
+
+        Vehicule vehicule = vehiculeDAO.findById(vehiculeId)
+                .orElseThrow(() ->
+                        new VehiculeIntrouvableException("Véhicule introuvable.")
+                );
+
+        try (Connection conn = DatabaseConnection.getConnection()) {
+
+            conn.setAutoCommit(false);
+
+            try {
+                boolean dejaActif =
+                        stationnementDAO.existeStationnementActif(conn, vehiculeId);
+
+                if (dejaActif) {
+                    throw new StationnementActifException(
+                            "Ce véhicule possède déjà un stationnement actif."
+                    );
+                }
+
+                // Récupérer les places libres avec verrouillage SQL
+                List<Place> places =
+                        placeDAO.findAllByParkingIdForUpdate(conn, parkingId);
+
+                // Chercher la meilleure place compatible
+                Place place = places.stream()
+                        .filter(p -> estCompatible(vehicule, p))
+                        .min(Comparator
+                                .comparingInt((Place p) ->
+                                        prioritePlace(vehicule, p))
+                                .thenComparingInt(Place::getNumero))
+                        .orElseThrow(() ->
+                                new PlaceIndisponibleException(
+                                        "Aucune place compatible disponible."
+                                )
+                        );
+
+                Stationnement stationnement =
+                        new Stationnement(vehicule, place);
+
+                stationnementDAO.save(conn, stationnement);
+
+                placeDAO.updateEtat(
+                        conn,
+                        place.getId(),
+                        EtatPlace.OCCUPEE
+                );
+
+                conn.commit();
+
+            } catch (Exception e) {
+
                 try {
                     conn.rollback();
                 } catch (SQLException rollbackException) {

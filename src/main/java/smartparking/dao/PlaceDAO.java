@@ -199,4 +199,35 @@ public class PlaceDAO implements Repository<Place, Long> {
 
         return places;
     }
+
+    // Récupérer les places d'un parking avec verrouillage SQL
+    public List<Place> findAllByParkingIdForUpdate(
+            Connection conn, Long parkingId) throws SQLException {
+
+        List<Place> places = new ArrayList<>();
+
+        String sql = """
+        SELECT pl.*, p.nom, p.adresse, p.capacite
+        FROM PLACE pl
+        JOIN PARKING p ON pl.parking_id = p.id
+        WHERE pl.parking_id = ?
+        AND pl.etat = 'LIBRE'
+        ORDER BY pl.id
+        FOR UPDATE
+        """;
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, parkingId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    places.add(mapPlace(rs));
+                }
+            }
+        }
+
+        return places;
+    }
+
 }

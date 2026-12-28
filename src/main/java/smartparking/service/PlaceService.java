@@ -45,6 +45,20 @@ public class PlaceService {
             );
         }
 
+        // Vérifier que la capacité maximale du parking n'est pas dépassée
+        long nbPlacesActuelles = placeDAO.findAll()
+                .stream()
+                .filter(p -> p.getParking().getId().equals(place.getParking().getId()))
+                .count();
+
+        if (place.getParking().getCapacite() > 0
+                && nbPlacesActuelles >= place.getParking().getCapacite()) {
+            throw new IllegalArgumentException(
+                    "Capacité maximale du parking atteinte ("
+                            + place.getParking().getCapacite() + " places)."
+            );
+        }
+
         placeDAO.save(place);
     }
 

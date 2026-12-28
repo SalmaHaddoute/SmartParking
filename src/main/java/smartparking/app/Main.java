@@ -1,4 +1,3 @@
-
 package smartparking.app;
 
 import smartparking.model.*;
@@ -482,8 +481,11 @@ public class Main {
 
             System.out.println("Erreur métier : " + e.getMessage());
 
-        } catch (SQLException | IllegalArgumentException e) {
+        } catch (IllegalArgumentException e) {
             afficherErreur(e);
+
+        } catch (SQLException e) {
+            afficherErreurTechnique(e);
         }
     }
 
@@ -509,8 +511,11 @@ public class Main {
 
             System.out.println("Erreur métier : " + e.getMessage());
 
-        } catch (SQLException | IllegalArgumentException e) {
+        } catch (IllegalArgumentException e) {
             afficherErreur(e);
+
+        } catch (SQLException e) {
+            afficherErreurTechnique(e);
         }
     }
 
@@ -640,8 +645,11 @@ public class Main {
                     default -> System.out.println("Choix invalide.");
                 }
 
-            } catch (SQLException e) {
+            } catch (IllegalArgumentException e) {
                 afficherErreur(e);
+
+            } catch (SQLException e) {
+                afficherErreurTechnique(e);
             }
 
         } while (choix != 0);
@@ -696,5 +704,10 @@ public class Main {
     private static void afficherErreur(Exception e) {
 
         System.out.println("Erreur : " + e.getMessage());
+    }
+
+    private static void afficherErreurTechnique(SQLException e) {
+
+        System.out.println("Erreur technique (base de données) : " + e.getMessage());
     }
 }

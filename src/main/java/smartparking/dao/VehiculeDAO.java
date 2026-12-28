@@ -64,6 +64,27 @@ public class VehiculeDAO implements Repository<Vehicule, Long> {
 
         return Optional.empty();
     }
+    // Rechercher un véhicule par immatriculation
+    public Optional<Vehicule> findByImmatriculation(String immatriculation)
+            throws SQLException {
+
+        String sql = "SELECT * FROM VEHICULE WHERE immatriculation = ?";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, immatriculation);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    return Optional.of(mapVehicule(rs));
+                }
+            }
+        }
+
+        return Optional.empty();
+    }
 
     // Afficher tous les véhicules
     @Override
@@ -134,4 +155,5 @@ public class VehiculeDAO implements Repository<Vehicule, Long> {
                 rs.getBoolean("autorisation_pmr")
         );
     }
+
 }
